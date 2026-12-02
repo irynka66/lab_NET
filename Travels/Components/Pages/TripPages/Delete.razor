@@ -1,3 +1,4 @@
+@inject ILogger<Delete> Logger
 @page "/trips/delete"
 @using Microsoft.EntityFrameworkCore
 @using Travels.Models
@@ -13,9 +14,12 @@
     <h2>Видалити «@(trip?.Destination)»?</h2>
     <hr />
     @if (trip is null)
-    {
-        <p><em>Loading...</em></p>
-    }
+{
+    <div class="alert alert-warning">
+        Поїздку не знайдено — можливо, її видалено.
+        <a href="/trips">До переліку</a>.
+    </div>
+}
     else {
         <TripCard Trip="trip" Caption="Перевірте, що видаляєте" ShowDetails="false" />
         <EditForm method="post" Model="trip" OnValidSubmit="DeleteTrip" FormName="delete" Enhance>
@@ -40,10 +44,7 @@
     .Include(x => x.Transport)
     .FirstOrDefaultAsync(m => m.Id == Id);
 
-        if (trip is null)
-        {
-            NavigationManager.NotFound();
-        }
+        
     }
 
     private async Task DeleteTrip()
@@ -51,6 +52,7 @@
         using var context = DbFactory.CreateDbContext();
         context.Trips.Remove(trip!);
         await context.SaveChangesAsync();
+        Logger.LogInformation("Видалено поїздку {Id}", trip!.Id);
         NavigationManager.NavigateTo("/trips");
     }
 }

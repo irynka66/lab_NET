@@ -42,3 +42,11 @@ classDiagram
 * `GET /api/summary` — повертає зведення витрат та кількості поїздок за країнами.
 
 Інтерактивна документація OpenAPI (Scalar) у режимі розробки доступна за адресою `/scalar` (або `/scalar/v1`), а JSON-схема — за адресою `/openapi/v1.json`.
+## Як запустити
+
+Вимоги: встановлений **.NET 10 SDK**.
+
+1. Клонуйте репозиторій і перейдіть у каталог застосунку:
+   ```powershell
+git clone https://github.com/irynka66/lab_NET.git
+   cd lab_NET/Travels

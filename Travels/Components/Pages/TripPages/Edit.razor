@@ -1,3 +1,4 @@
+@inject ILogger<Edit> Logger
 @page "/trips/edit"
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.Data.Sqlite
@@ -13,7 +14,10 @@
 <hr />
 @if (Trip is null)
 {
-    <p><em>Loading...</em></p>
+    <div class="alert alert-warning">
+        Поїздку не знайдено — можливо, її видалено.
+        <a href="/trips">До переліку</a>.
+    </div>
 }
 else
 {
@@ -115,10 +119,7 @@ else
             .Include(x => x.Transport)
             .FirstOrDefaultAsync(m => m.Id == Id);
 
-        if (Trip is null)
-        {
-            NavigationManager.NavigateTo("notfound");
-        }
+        
     }
 
     // To protect from overposting attacks, enable the specific properties you want to bind to.
@@ -140,6 +141,7 @@ else
     try
     {
         await context.SaveChangesAsync();
+        Logger.LogInformation("Оновлено поїздку {Id}", Trip!.Id);
     }
     catch (DbUpdateConcurrencyException)
     {

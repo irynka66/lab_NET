@@ -1,3 +1,4 @@
+@inject IConfiguration Config
 @page "/trips"
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
@@ -127,7 +128,7 @@ private async Task<List<Trip>> LoadAsync()
     return await q.ToListAsync();
 }
 
-private const int PageSize = 10;
+private int PageSize => Config.GetValue<int>("Travels:PageSize");
 [SupplyParameterFromQuery] public int? Page { get; set; }
 private int CurrentPage => Page is > 0 ? Page.Value : 1;
 

@@ -1,3 +1,4 @@
+@inject ILogger<Create> Logger
 @page "/trips/create"
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.Data.Sqlite
@@ -112,6 +113,7 @@
     try
     {
         await context.SaveChangesAsync();
+        Logger.LogInformation("Створено поїздку {Id}", Trip.Id);
     }
     catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
     {

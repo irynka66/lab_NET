@@ -12,9 +12,12 @@
     <h2>Trip</h2>
     <hr />
     @if (trip is null)
-    {
-        <p><em>Loading...</em></p>
-    }
+{
+    <div class="alert alert-warning">
+        Поїздку не знайдено — можливо, її видалено.
+        <a href="/trips">До переліку</a>.
+    </div>
+}
     else {
         <TripCard Trip="trip" Caption="Подробиці запису" />
         <div>
@@ -39,9 +42,6 @@
     .Include(x => x.Transport)
     .FirstOrDefaultAsync(m => m.Id == Id);
 
-        if (trip is null)
-        {
-            NavigationManager.NotFound();
-        }
+        
     }
 }
