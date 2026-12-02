@@ -29,7 +29,8 @@ classDiagram
         +string Name
     }
     Country "1" <-- "many" Trip
-    Transport "1" <-- "many" Trip
+    Transport "1" -- "many" Trip
+    ```
 
     ![Перелік поїздок](docs/trips-list.png)
 ![Зведення](docs/summary.png)
