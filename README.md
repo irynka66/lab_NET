@@ -30,3 +30,14 @@ classDiagram
     }
     Country "1" <-- "many" Trip
     Transport "1" <-- "many" Trip
+
+    ![Перелік поїздок](docs/trips-list.png)
+![Зведення](docs/summary.png)
+
+## Вебсервіс (Web API)
+
+* `GET /api/trips` — повертає перелік усіх поїздок у форматі JSON.
+* `GET /api/trips/{id}` — повертає одну поїздку за ідентифікатором або код стану `404`, якщо запис не знайдено.
+* `GET /api/summary` — повертає зведення витрат та кількості поїздок за країнами.
+
+Інтерактивна документація OpenAPI (Scalar) у режимі розробки доступна за адресою `/scalar` (або `/scalar/v1`), а JSON-схема — за адресою `/openapi/v1.json`.

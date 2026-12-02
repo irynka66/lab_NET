@@ -1,0 +1,13 @@
+@host = http://localhost:5271
+
+### Перелік поїздок
+GET {{host}}/api/trips
+
+### Одна поїздка
+GET {{host}}/api/trips/1
+
+### Неіснуюча поїздка (має повернути 404)
+GET {{host}}/api/trips/99999
+
+### Зведення за країнами
+GET {{host}}/api/summary

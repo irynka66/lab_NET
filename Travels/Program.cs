@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Scalar.AspNetCore;
+using Travels.Api;
+using Travels.Services;
 using Travels.Components;
 using Microsoft.EntityFrameworkCore;
 using Travels.Data;
@@ -15,9 +19,58 @@ builder.Services.AddQuickGridEntityFrameworkAdapter();
 
 
 
-
+builder.Services.AddOpenApi();
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
 
+var api = app.MapGroup("/api");
+
+api.MapGet("/trips", async Task<Ok<List<TripDto>>> (IDbContextFactory<TravelsContext> f) =>
+{
+    await using var db = await f.CreateDbContextAsync();
+    var data = await db.Trips
+        .Select(x => new TripDto(
+            x.Id,
+            x.Destination,
+            x.Country!.Name,
+            x.Transport!.Name,
+            x.StartDate,
+            x.EndDate,
+            x.TotalCost))
+        .ToListAsync();
+    return TypedResults.Ok(data);
+});
+
+api.MapGet("/trips/{id:int}", async Task<Results<Ok<TripDto>, NotFound>> (
+    int id, IDbContextFactory<TravelsContext> f) =>
+{
+    await using var db = await f.CreateDbContextAsync();
+    var trip = await db.Trips
+        .Where(x => x.Id == id)
+        .Select(x => new TripDto(
+            x.Id,
+            x.Destination,
+            x.Country!.Name,
+            x.Transport!.Name,
+            x.StartDate,
+            x.EndDate,
+            x.TotalCost))
+        .FirstOrDefaultAsync();
+
+    return trip is null
+        ? TypedResults.NotFound()
+        : TypedResults.Ok(trip);
+});
+
+api.MapGet("/summary", async Task<Ok<List<SummaryRow>>> (IDbContextFactory<TravelsContext> f) =>
+{
+    await using var db = await f.CreateDbContextAsync();
+    return TypedResults.Ok(await SummaryCalculator.ByCountryAsync(db.Trips));
+});
 
 
 // Configure the HTTP request pipeline.
