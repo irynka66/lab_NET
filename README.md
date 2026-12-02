@@ -30,9 +30,9 @@ classDiagram
     }
     Country "1" <-- "many" Trip
     Transport "1" -- "many" Trip
-    ```
+```
 
-    ![Перелік поїздок](docs/trips-list.png)
+![Перелік поїздок](docs/trips-list.png)
 ![Зведення](docs/summary.png)
 
 ## Вебсервіс (Web API)
