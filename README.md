@@ -42,11 +42,61 @@ classDiagram
 * `GET /api/summary` — повертає зведення витрат та кількості поїздок за країнами.
 
 Інтерактивна документація OpenAPI (Scalar) у режимі розробки доступна за адресою `/scalar` (або `/scalar/v1`), а JSON-схема — за адресою `/openapi/v1.json`.
+
+
 ## Як запустити
 
 Вимоги: встановлений **.NET 10 SDK**.
 
 1. Клонуйте репозиторій і перейдіть у каталог застосунку:
-   ```powershell
+
+```powershell
 git clone https://github.com/irynka66/lab_NET.git
-   cd lab_NET/Travels
+cd lab_NET/Travels
+```
+
+2. Запустіть застосунок:
+
+```powershell
+dotnet run
+```
+
+3. Відкрийте у браузері адресу, вказану в консолі (наприклад, `http://localhost:5271`). База даних SQLite створиться та застосує міграції автоматично під час запуску.
+
+## Контейнеризація (Docker)
+
+1. Збирання образу контейнера засобами .NET SDK (без `Dockerfile`):
+
+```powershell
+cd Travels
+dotnet publish -c Release --os linux --arch x64 -p:ContainerImageTag=latest /t:PublishContainer
+```
+
+Створює локальний Linux-образ `travels:latest` із релізною збіркою застосунку.
+
+2. Перевірка створеного образу:
+
+```powershell
+docker images
+```
+
+Показує перелік локальних образів, серед яких з'являється `travels:latest`.
+
+3. Створення зовнішнього тому для збереження бази даних:
+
+```powershell
+docker volume create travels-data
+```
+
+Виділяє окреме сховище поза контейнером, щоб файл бази SQLite зберігався після перезапуску контейнера.
+
+4. Запуск контейнера з прокиданням порту, підключенням тому та шляхом до БД через змінну середовища:
+
+```powershell
+docker run --rm -p 8080:8080 `
+  -v travels-data:/home/app/data `
+  -e ConnectionStrings__TravelsContext="Data Source=/home/app/data/travels.db" `
+  travels:latest
+```
+
+Публікує застосунок на `http://localhost:8080`, підключає том для бази даних і автоматично застосовує міграції під час старту.
