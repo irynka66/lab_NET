@@ -1,0 +1,88 @@
+@page "/expenses/create"
+@using Microsoft.EntityFrameworkCore
+@using Travels.Data
+@using Travels.Models
+@inject IDbContextFactory<TravelsContext> DbFactory
+@inject NavigationManager NavigationManager
+@inject ILogger<Create> Logger
+
+<PageTitle>Додати витрату — Travels</PageTitle>
+
+<h1>Додати витрату</h1>
+<hr />
+
+@if (trips.Count == 0)
+{
+    <div class="alert alert-warning">
+        Спершу додайте хоча б одну <a href="/trips/create">поїздку</a>, щоб прив'язати до неї витрати.
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-5">
+            <EditForm Method="post" Model="Expense" OnValidSubmit="AddExpense" FormName="create-expense" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger" />
+
+                <div class="mb-3">
+                    <label for="tripid" class="form-label">Поїздка:</label>
+                    <InputSelect id="tripid" @bind-Value="Expense.TripId" class="form-select">
+                        <option value="0">-- Оберіть поїздку --</option>
+                        @foreach (var t in trips)
+                        {
+                            <option value="@t.Id">@t.Destination (@t.StartDate.ToString("dd.MM.yyyy"))</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => Expense.TripId" class="text-danger" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">На що витрачено:</label>
+                    <InputText id="description" @bind-Value="Expense.Description" class="form-control" />
+                    <ValidationMessage For="() => Expense.Description" class="text-danger" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="amount" class="form-label">Сума (грн):</label>
+                    <InputNumber id="amount" @bind-Value="Expense.Amount" class="form-control" />
+                    <ValidationMessage For="() => Expense.Amount" class="text-danger" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="date" class="form-label">Дата:</label>
+                    <InputDate id="date" @bind-Value="Expense.Date" class="form-control" />
+                    <ValidationMessage For="() => Expense.Date" class="text-danger" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">Зберегти</button>
+                <a class="btn btn-secondary ms-2" href="/expenses">Назад</a>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromForm]
+    private Expense Expense { get; set; } = default!;
+
+    private List<Trip> trips = new();
+
+    protected override void OnInitialized() =>
+        Expense ??= new Expense { Date = DateOnly.FromDateTime(DateTime.Today) };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await DbFactory.CreateDbContextAsync();
+        trips = await context.Trips.OrderBy(t => t.Destination).ToListAsync();
+    }
+
+    private async Task AddExpense()
+    {
+        await using var context = await DbFactory.CreateDbContextAsync();
+        context.Expenses.Add(Expense);
+        await context.SaveChangesAsync();
+        Logger.LogInformation("Створено витрату {Id} для поїздки {TripId}", Expense.Id, Expense.TripId);
+        NavigationManager.NavigateTo("/expenses");
+    }
+}

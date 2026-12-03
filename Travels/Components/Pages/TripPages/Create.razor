@@ -1,136 +1,171 @@
-@inject ILogger<Create> Logger
 @page "/trips/create"
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.Data.Sqlite
 @using Travels.Models
 @inject IDbContextFactory<Travels.Data.TravelsContext> DbFactory
 @inject NavigationManager NavigationManager
+@inject ILogger<Create> Logger
 
 <PageTitle>Нова поїздка — Travels</PageTitle>
 
-<h1>Create</h1>
-
-<h2>Trip</h2>
+<h1>Нова поїздка</h1>
 <hr />
-<div class="row">
-    <div class="col-md-4">
-        <EditForm method="post" Model="Trip" OnValidSubmit="AddTrip" FormName="create" Enhance>
-            <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert"/>
-            @if (error is not null)
+
+@if (countries.Count == 0 || transports.Count == 0)
 {
-    <div class="alert alert-danger mt-2">@error</div>
-}
-            <div class="mb-3">
-                <label for="destination" class="form-label">Місце призначення:</label> 
-                <InputText id="destination" @bind-Value="Trip.Destination" class="form-control" /> 
-                <ValidationMessage For="() => Trip.Destination" class="text-danger" /> 
-            </div>
-            <div class="mb-3">
-                <label for="country" class="form-label">Країна:</label>
-                <InputSelect id="country" @bind-Value="Trip.CountryId" class="form-select">
-                    @foreach (var c in countries)
-                    {
-                        <option value="@c.Id">@c.Name</option>
-                    }
-                </InputSelect>
-            </div>
-            <div class="mb-3">
-                <label for="transport" class="form-label">Транспорт:</label>
-                <InputSelect id="transport" @bind-Value="Trip.TransportId" class="form-select">
-                    @foreach (var t in transports)
-                    {
-                        <option value="@t.Id">@t.Name</option>
-                    }
-                </InputSelect>
-            </div>        
-            <div class="mb-3">
-                <label for="description" class="form-label">Опис:</label> 
-                <InputText id="description" @bind-Value="Trip.Description" class="form-control" /> 
-                <ValidationMessage For="() => Trip.Description" class="text-danger" /> 
-            </div>        
-            <div class="mb-3">
-                <label for="startdate" class="form-label">Дата початку:</label> 
-                <InputDate id="startdate" @bind-Value="Trip.StartDate" class="form-control" /> 
-                <ValidationMessage For="() => Trip.StartDate" class="text-danger" /> 
-            </div>        
-            <div class="mb-3">
-                <label for="enddate" class="form-label">Дата завершення:</label> 
-                <InputDate id="enddate" @bind-Value="Trip.EndDate" class="form-control" /> 
-                <ValidationMessage For="() => Trip.EndDate" class="text-danger" /> 
-            </div>        
-            <div class="mb-3">
-                <label for="totalcost" class="form-label">Загальна вартість:</label> 
-                <InputNumber id="totalcost" @bind-Value="Trip.TotalCost" class="form-control" /> 
-                <ValidationMessage For="() => Trip.TotalCost" class="text-danger" /> 
-            </div>        
-            <div class="mb-3">
-                <label for="isbusinesstrip" class="form-label">Це ділова поїздка:</label> 
-                <InputCheckbox id="isbusinesstrip" @bind-Value="Trip.IsBusinessTrip" class="form-check-input" /> 
-                <ValidationMessage For="() => Trip.IsBusinessTrip" class="text-danger" /> 
-            </div>        
-            <div class="mb-3">
-                <label for="status" class="form-label">Статус:</label> 
-                <InputSelect id="status" @bind-Value="Trip.Status" class="form-control">
-    @foreach (var status in Enum.GetValues<Travels.Models.TripStatus>())
-    {
-        <option value="@status">@status</option>
-    }
-</InputSelect> 
-                <ValidationMessage For="() => Trip.Status" class="text-danger" /> 
-            </div>        
-            <button type="submit" class="btn btn-primary">Create</button>
-        </EditForm>
+    <div class="alert alert-warning">
+        Спершу додайте країну й транспорт, щоб створити поїздку:
+        <ul class="mb-0 mt-2">
+            @if (countries.Count == 0)
+            {
+                <li><a href="/countries/create">Додати країну</a></li>
+            }
+            @if (transports.Count == 0)
+            {
+                <li><a href="/transports/create">Додати транспорт</a></li>
+            }
+        </ul>
     </div>
-</div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="Trip" OnValidSubmit="AddTrip" FormName="create" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger" role="alert" />
+                @if (error is not null)
+                {
+                    <div class="alert alert-danger mt-2">@error</div>
+                }
+                <div class="mb-3">
+                    <label for="destination" class="form-label">Місце призначення:</label>
+                    <InputText id="destination" @bind-Value="Trip.Destination" class="form-control" />
+                    <ValidationMessage For="() => Trip.Destination" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="country" class="form-label">Країна:</label>
+                    <InputSelect id="country" @bind-Value="Trip.CountryId" class="form-select">
+                        @foreach (var c in countries)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="mb-3">
+                    <label for="transport" class="form-label">Транспорт:</label>
+                    <InputSelect id="transport" @bind-Value="Trip.TransportId" class="form-select">
+                        @foreach (var t in transports)
+                        {
+                            <option value="@t.Id">@t.Name</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Опис:</label>
+                    <InputText id="description" @bind-Value="Trip.Description" class="form-control" />
+                    <ValidationMessage For="() => Trip.Description" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="startdate" class="form-label">Дата початку:</label>
+                    <InputDate id="startdate" @bind-Value="Trip.StartDate" class="form-control" />
+                    <ValidationMessage For="() => Trip.StartDate" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="enddate" class="form-label">Дата завершення:</label>
+                    <InputDate id="enddate" @bind-Value="Trip.EndDate" class="form-control" />
+                    <ValidationMessage For="() => Trip.EndDate" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="totalcost" class="form-label">Загальна вартість:</label>
+                    <InputNumber id="totalcost" @bind-Value="Trip.TotalCost" class="form-control" />
+                    <ValidationMessage For="() => Trip.TotalCost" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="isbusinesstrip" class="form-label">Це ділова поїздка:</label>
+                    <InputCheckbox id="isbusinesstrip" @bind-Value="Trip.IsBusinessTrip" class="form-check-input" />
+                    <ValidationMessage For="() => Trip.IsBusinessTrip" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="status" class="form-label">Статус:</label>
+                    <InputSelect id="status" @bind-Value="Trip.Status" class="form-control">
+                        @foreach (var status in Enum.GetValues<Travels.Models.TripStatus>())
+                        {
+                            <option value="@status">@status</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => Trip.Status" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Створити</button>
+            </EditForm>
+        </div>
+    </div>
+}
 
 <div>
-    <a href="/trips">Back to List</a>
+    <a href="/trips">До переліку</a>
 </div>
 
 @code {
     private string? error;
+    private List<Country> countries = new();
+    private List<Transport> transports = new();
+
     [SupplyParameterFromForm]
     private Trip Trip { get; set; } = default!;
 
     protected override void OnInitialized() => Trip ??= new();
-
-    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
-    public async Task AddTrip()
-{
-    Trip.DestinationSearch = Trip.Destination.ToLowerInvariant();
-    error = null;
-
-    if (Trip.EndDate < Trip.StartDate)
-    {
-        error = "Дата завершення не може передувати даті початку поїздки";
-        return;
-    }
-
-    using var context = DbFactory.CreateDbContext();
-    context.Trips.Add(Trip);
-
-    try
-    {
-        await context.SaveChangesAsync();
-        Logger.LogInformation("Створено поїздку {Id}", Trip.Id);
-    }
-    catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
-    {
-        error = "Поїздка в це місце на таку дату вже існує";
-        return;
-    }
-
-    NavigationManager.NavigateTo("/trips");
-}
-
-private List<Country> countries = new();
-    private List<Transport> transports = new();
 
     protected override async Task OnInitializedAsync()
     {
         using var db = DbFactory.CreateDbContext();
         countries = await db.Countries.OrderBy(c => c.Name).ToListAsync();
         transports = await db.Transports.OrderBy(t => t.Name).ToListAsync();
+
+        if (Trip.CountryId == 0 && countries.Count > 0)
+            Trip.CountryId = countries[0].Id;
+
+        if (Trip.TransportId == 0 && transports.Count > 0)
+            Trip.TransportId = transports[0].Id;
+    }
+
+    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    public async Task AddTrip()
+    {
+        Trip.DestinationSearch = Trip.Destination.ToLowerInvariant();
+        error = null;
+
+        if (Trip.CountryId <= 0 || Trip.TransportId <= 0)
+        {
+            error = "Спершу додайте та оберіть країну й транспорт.";
+            return;
+        }
+
+        if (Trip.EndDate < Trip.StartDate)
+        {
+            error = "Дата завершення не може передувати даті початку поїздки";
+            return;
+        }
+
+        using var context = DbFactory.CreateDbContext();
+        context.Trips.Add(Trip);
+
+        try
+        {
+            await context.SaveChangesAsync();
+            Logger.LogInformation("Створено поїздку {Id}", Trip.Id);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+        {
+            error = "Поїздка в це місце на таку дату вже існує";
+            return;
+        }
+        catch (DbUpdateException)
+        {
+            error = "Не вдалося зберегти поїздку: обрану країну або транспорт не знайдено. Спершу додайте країну й транспорт.";
+            return;
+        }
+
+        NavigationManager.NavigateTo("/trips");
     }
 }

@@ -1,0 +1,59 @@
+@page "/expenses"
+@using Microsoft.EntityFrameworkCore
+@using Travels.Data
+@using Travels.Models
+@inject IDbContextFactory<TravelsContext> DbFactory
+
+<PageTitle>Витрати — Travels</PageTitle>
+
+<h1>Витрати</h1>
+
+<p>
+    <a class="btn btn-primary" href="/expenses/create">Додати витрату</a>
+</p>
+
+@if (expenses.Count == 0)
+{
+    <div class="alert alert-info">
+        Витрат поки немає. Натисніть «Додати витрату», щоб створити перший запис.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Поїздка</th>
+                    <th>На що</th>
+                    <th>Сума (грн)</th>
+                    <th>Дата</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in expenses)
+                {
+                    <tr>
+                        <td>@item.Trip?.Destination</td>
+                        <td>@item.Description</td>
+                        <td>@item.Amount.ToString("N2")</td>
+                        <td>@item.Date.ToString("dd.MM.yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Expense> expenses = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await DbFactory.CreateDbContextAsync();
+        expenses = await context.Expenses
+            .Include(e => e.Trip)
+            .OrderByDescending(e => e.Date)
+            .ToListAsync();
+    }
+}

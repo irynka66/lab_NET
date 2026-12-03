@@ -19,7 +19,9 @@ else
 {
     <h2 class="mt-4">За країнами</h2>
     <table class="table table-bordered">
-        <thead class="table-light"><tr><th>Країна</th><th>Кількість поїздок</th><th>Сума витрат (грн)</th></tr></thead>
+        <thead class="table-light">
+            <tr><th>Країна</th><th>Кількість поїздок</th><th>Сума витрат (грн)</th></tr>
+        </thead>
         <tbody>
             @foreach (var r in byCountry)
             {
@@ -35,7 +37,9 @@ else
 
     <h2 class="mt-4">За періодами (місяць.рік)</h2>
     <table class="table table-bordered">
-        <thead class="table-light"><tr><th>Період</th><th>Кількість поїздок</th><th>Сума витрат (грн)</th></tr></thead>
+        <thead class="table-light">
+            <tr><th>Період</th><th>Кількість поїздок</th><th>Сума витрат (грн)</th></tr>
+        </thead>
         <tbody>
             @foreach (var r in byMonth)
             {
@@ -43,12 +47,42 @@ else
             }
         </tbody>
     </table>
+
+    <h2 class="mt-4">Деталізовані витрати за поїздками</h2>
+    @if (expensesByTrip.Count == 0)
+    {
+        <div class="alert alert-info">
+            Окремих записів витрат ще немає.
+            <a href="/expenses/create">Додати першу витрату</a>.
+        </div>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr><th>Поїздка</th><th>Кількість витрат</th><th>Сума витрат (грн)</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in expensesByTrip)
+                {
+                    <tr><td>@r.Name</td><td>@r.Count</td><td>@r.Total</td></tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-secondary fw-bold">
+                    <td>@totalExpenses.Name</td><td>@totalExpenses.Count</td><td>@totalExpenses.Total</td>
+                </tr>
+            </tfoot>
+        </table>
+    }
 }
 
 @code {
     private List<SummaryRow> byCountry = new();
     private List<SummaryRow> byMonth = new();
     private SummaryRow total = new("Усього", 0, 0);
+    private List<SummaryRow> expensesByTrip = new();
+    private SummaryRow totalExpenses = new("Усього витрат", 0, 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -57,5 +91,8 @@ else
         byCountry = await SummaryCalculator.ByCountryAsync(db.Trips);
         byMonth = await SummaryCalculator.ByMonthAsync(db.Trips);
         total = await SummaryCalculator.TotalAsync(db.Trips);
+
+        expensesByTrip = await SummaryCalculator.ExpensesByTripAsync(db.Expenses);
+        totalExpenses = await SummaryCalculator.TotalExpensesAsync(db.Expenses);
     }
 }

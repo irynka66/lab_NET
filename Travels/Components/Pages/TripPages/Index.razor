@@ -1,9 +1,9 @@
-@inject IConfiguration Config
 @page "/trips"
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using Travels.Models
 @using Travels.Data
+@inject IConfiguration Config
 @inject IDbContextFactory<Travels.Data.TravelsContext> DbFactory
 
 <PageTitle>Поїздки — Travels</PageTitle>
@@ -11,7 +11,7 @@
 <h1>Поїздки</h1>
 
 <p>
-    <a href="trips/create">Створити поїздку</a>
+    <a class="btn btn-primary" href="trips/create">Створити поїздку</a>
 </p>
 
 <form method="get" class="row g-2 mb-3">
@@ -48,89 +48,108 @@
 }
 else
 {
-
     <div class="table-responsive">
+        <QuickGrid Class="table table-sm align-middle" Items="@trips.Skip((CurrentPage - 1) * PageSize).Take(PageSize).AsQueryable()">
+            <PropertyColumn Property="trip => trip.Destination" Title="Місце призначення" />
+            <PropertyColumn Property="trip => trip.Description" Title="Опис" Class="d-none d-md-table-cell" />
+            <PropertyColumn Property="trip => trip.StartDate" Title="Дата початку" Class="d-none d-md-table-cell" />
+            <PropertyColumn Property="trip => trip.EndDate" Title="Дата завершення" Class="d-none d-md-table-cell" />
+            <PropertyColumn Property="trip => trip.TotalCost" Title="Вартість (грн)" />
 
-<QuickGrid Class="table table-sm align-middle" Items="@trips.Skip((CurrentPage - 1) * PageSize).Take(PageSize).AsQueryable()">
-    <PropertyColumn Property="trip => trip.Destination" Title="Місце призначення"  />
-<PropertyColumn Property="trip => trip.Description" Title="Опис" Class="d-none d-md-table-cell" />
-<PropertyColumn Property="trip => trip.StartDate" Title="Дата початку" Class="d-none d-md-table-cell" />
-<PropertyColumn Property="trip => trip.EndDate" Title="Дата завершення" Class="d-none d-md-table-cell" />
-<PropertyColumn Property="trip => trip.TotalCost" Title="Вартість (грн)"  />
-<PropertyColumn Property="trip => trip.IsBusinessTrip" Title="Відрядження" Class="d-none d-md-table-cell" />
-<PropertyColumn Property="trip => trip.Status" Title="Статус" Class="d-none d-md-table-cell" />
-    <PropertyColumn Property="trip => trip.Country!.Name" Title="Країна" Class="d-none d-md-table-cell" />
-<PropertyColumn Property="trip => trip.Transport!.Name" Title="Транспорт" Class="d-none d-md-table-cell" />
+            <TemplateColumn Context="trip" Title="Відрядження" Class="d-none d-md-table-cell">
+                @(trip.IsBusinessTrip ? "Так" : "Ні")
+            </TemplateColumn>
 
-<TemplateColumn Context="trip" Class="text-nowrap">
-        <a href="@($"trips/edit?id={trip.Id}")">Редагувати</a> |
-        <a href="@($"trips/details?id={trip.Id}")">Деталі</a> |
-        <a href="@($"trips/delete?id={trip.Id}")">Видалити</a>
-    </TemplateColumn>
-</QuickGrid>
-</div>
+            <TemplateColumn Context="trip" Title="Статус" Class="d-none d-md-table-cell">
+                <span class="badge @GetStatusBadgeClass(trip.Status)">
+                    @GetStatusLabel(trip.Status)
+                </span>
+            </TemplateColumn>
 
+            <PropertyColumn Property="trip => trip.Country!.Name" Title="Країна" Class="d-none d-md-table-cell" />
+            <PropertyColumn Property="trip => trip.Transport!.Name" Title="Транспорт" Class="d-none d-md-table-cell" />
 
+            <TemplateColumn Context="trip" Class="text-nowrap">
+                <a href="@($"trips/edit?id={trip.Id}")">Редагувати</a> |
+                <a href="@($"trips/details?id={trip.Id}")">Деталі</a> |
+                <a href="@($"trips/delete?id={trip.Id}")">Видалити</a>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
 
-<nav>
-    @if (CurrentPage > 1)
-    {
-        <a class="btn btn-outline-secondary" href="@($"trips?page={CurrentPage - 1}&search={Search}&countryId={CountryId}&sort={Sort}")">Назад</a>
-    }
-    <span class="mx-2">Сторінка @CurrentPage</span>
-    @if (trips.Count() > CurrentPage * PageSize)
-    {
-        <a class="btn btn-outline-secondary" href="@($"trips?page={CurrentPage + 1}&search={Search}&countryId={CountryId}&sort={Sort}")">Далі</a>
-    }
-</nav>
-
+    <nav>
+        @if (CurrentPage > 1)
+        {
+            <a class="btn btn-outline-secondary" href="@($"trips?page={CurrentPage - 1}&search={Search}&countryId={CountryId}&sort={Sort}")">Назад</a>
+        }
+        <span class="mx-2">Сторінка @CurrentPage</span>
+        @if (trips.Count() > CurrentPage * PageSize)
+        {
+            <a class="btn btn-outline-secondary" href="@($"trips?page={CurrentPage + 1}&search={Search}&countryId={CountryId}&sort={Sort}")">Далі</a>
+        }
+    </nav>
 }
 
 @code {
-
     [SupplyParameterFromQuery] public string? Search { get; set; }
-[SupplyParameterFromQuery] public int? CountryId { get; set; }
-[SupplyParameterFromQuery] public string? Sort { get; set; }
+    [SupplyParameterFromQuery] public int? CountryId { get; set; }
+    [SupplyParameterFromQuery] public string? Sort { get; set; }
+    [SupplyParameterFromQuery] public int? Page { get; set; }
 
-private List<Trip> trips = new();
-private List<Country> countries = new();
+    private List<Trip> trips = new();
+    private List<Country> countries = new();
 
-protected override async Task OnInitializedAsync()
-{
-    await using var db = await DbFactory.CreateDbContextAsync();
-    countries = await db.Countries.OrderBy(c => c.Name).ToListAsync();
-    trips = await LoadAsync();
-}
+    private int PageSize => Config.GetValue<int>("Travels:PageSize", 10);
+    private int CurrentPage => Page is > 0 ? Page.Value : 1;
 
-private async Task<List<Trip>> LoadAsync()
-{
-    await using var db = await DbFactory.CreateDbContextAsync();
-    var q = db.Trips.Include(x => x.Country).Include(x => x.Transport).AsQueryable();
-
-    if (!string.IsNullOrWhiteSpace(Search))
+    protected override async Task OnInitializedAsync()
     {
-        var s = Search.ToLowerInvariant();
-        q = q.Where(x => x.DestinationSearch.Contains(s));
+        await using var db = await DbFactory.CreateDbContextAsync();
+        countries = await db.Countries.OrderBy(c => c.Name).ToListAsync();
+        trips = await LoadAsync();
     }
 
-    if (CountryId is int id)
+    private async Task<List<Trip>> LoadAsync()
     {
-        q = q.Where(x => x.CountryId == id);
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var q = db.Trips.Include(x => x.Country).Include(x => x.Transport).AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            var s = Search.ToLowerInvariant();
+            q = q.Where(x => x.DestinationSearch.Contains(s));
+        }
+
+        if (CountryId is int id)
+        {
+            q = q.Where(x => x.CountryId == id);
+        }
+
+        q = Sort switch
+        {
+            "cost" => q.OrderByDescending(x => x.TotalCost),
+            "date" => q.OrderByDescending(x => x.StartDate),
+            _ => q.OrderBy(x => x.Destination)
+        };
+
+        return await q.ToListAsync();
     }
 
-    q = Sort switch
+    private static string GetStatusLabel(TripStatus status) => status.ToString() switch
     {
-        "cost" => q.OrderByDescending(x => x.TotalCost),
-        "date" => q.OrderByDescending(x => x.StartDate),
-        _ => q.OrderBy(x => x.Destination)
+        "Planned" => "Заплановано",
+        "InProgress" => "У процесі",
+        "Completed" => "Завершено",
+        "Cancelled" => "Скасовано",
+        _ => status.ToString()
     };
 
-    return await q.ToListAsync();
-}
-
-private int PageSize => Config.GetValue<int>("Travels:PageSize");
-[SupplyParameterFromQuery] public int? Page { get; set; }
-private int CurrentPage => Page is > 0 ? Page.Value : 1;
-
-
+    private static string GetStatusBadgeClass(TripStatus status) => status.ToString() switch
+    {
+        "Planned" => "bg-primary",
+        "InProgress" => "bg-warning text-dark",
+        "Completed" => "bg-success",
+        "Cancelled" => "bg-secondary",
+        _ => "bg-info"
+    };
 }

@@ -1,7 +1,67 @@
 ﻿@page "/"
+@using Microsoft.EntityFrameworkCore
+@using Travels.Data
+@inject IDbContextFactory<TravelsContext> DbFactory
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Головна — Travels</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="py-3">
+    <h1 class="mb-2">Облік подорожей</h1>
+    <p class="text-muted mb-4">
+        Вебзастосунок для планування поїздок, ведення довідників країн і транспорту та контролю витрат.
+    </p>
 
-Welcome to your new app.
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Усього поїздок</div>
+                    <div class="fs-2 fw-bold">@tripsCount</div>
+                    <a href="/trips" class="stretched-link text-decoration-none small">Перейти до переліку →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Країн у довіднику</div>
+                    <div class="fs-2 fw-bold">@countriesCount</div>
+                    <a href="/countries" class="stretched-link text-decoration-none small">Керувати країнами →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Деталізованих витрат</div>
+                    <div class="fs-2 fw-bold">@expensesTotal.ToString("N0") грн</div>
+                    <a href="/expenses" class="stretched-link text-decoration-none small">Переглянути витрати (@expensesCount) →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="/trips/create">Додати поїздку</a>
+        <a class="btn btn-outline-primary" href="/expenses/create">Додати витрату</a>
+        <a class="btn btn-outline-secondary" href="/summary">Переглянути зведення</a>
+    </div>
+</div>
+
+@code {
+    private int tripsCount;
+    private int countriesCount;
+    private int expensesCount;
+    private decimal expensesTotal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        tripsCount = await db.Trips.CountAsync();
+        countriesCount = await db.Countries.CountAsync();
+        expensesCount = await db.Expenses.CountAsync();
+        expensesTotal = expensesCount == 0
+            ? 0m
+            : (decimal)await db.Expenses.SumAsync(e => (double)e.Amount);
+    }
+}

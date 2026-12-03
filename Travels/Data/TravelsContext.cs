@@ -32,4 +32,6 @@ public DbSet<Country> Countries => Set<Country>();
          .HasForeignKey(x => x.TransportId)
          .OnDelete(DeleteBehavior.Restrict);
     }
+
+    public DbSet<Expense> Expenses { get; set; } = default!;
 }

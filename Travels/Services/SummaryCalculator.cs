@@ -38,4 +38,27 @@ public static class SummaryCalculator
             "Усього",
             await query.CountAsync(),
             await query.SumAsync(x => x.TotalCost));
+
+            public static async Task<List<SummaryRow>> ExpensesByTripAsync(IQueryable<Expense> expenses)
+{
+    var rows = await expenses
+        .GroupBy(e => new { e.TripId, e.Trip!.Destination })
+        .Select(g => new
+        {
+            Name = g.Key.Destination,
+            Count = g.Count(),
+            Total = g.Sum(e => (double)e.Amount)
+        })
+        .OrderByDescending(r => r.Total)
+        .ToListAsync();
+
+    return rows.Select(r => new SummaryRow(r.Name, r.Count, (decimal)r.Total)).ToList();
+}
+
+public static async Task<SummaryRow> TotalExpensesAsync(IQueryable<Expense> expenses)
+{
+    var count = await expenses.CountAsync();
+    var total = count == 0 ? 0.0 : await expenses.SumAsync(e => (double)e.Amount);
+    return new SummaryRow("Усього витрат", count, (decimal)total);
+}
 }

@@ -6,30 +6,39 @@
 
 <PageTitle>Видалення транспорту — Travels</PageTitle>
 
-<h1>Delete</h1>
+<h1>Видалення транспорту</h1>
 
-<p>Are you sure you want to delete this?</p>
+<p>Ви впевнені, що хочете видалити цей запис?</p>
 <div>
-    <h2>Transport</h2>
     <hr />
     @if (transport is null)
     {
-        <p><em>Loading...</em></p>
+        <div class="alert alert-warning">
+            Вид транспорту не знайдено — можливо, його вже видалено.
+            <a href="/transports">До переліку</a>.
+        </div>
     }
-    else {
+    else
+    {
+        @if (error is not null)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+
         <dl class="row">
-            <dt class="col-sm-2">Name</dt>
+            <dt class="col-sm-2">Назва</dt>
             <dd class="col-sm-10">@transport.Name</dd>
         </dl>
         <EditForm method="post" Model="transport" OnValidSubmit="DeleteTransport" FormName="delete" Enhance>
-            <button type="submit" class="btn btn-danger" disabled="@(transport is null)">Delete</button> |
-            <a href="/transports">Back to List</a>
+            <button type="submit" class="btn btn-danger" disabled="@(transport is null)">Видалити</button> |
+            <a href="/transports">До переліку</a>
         </EditForm>
     }
 </div>
 
 @code {
     private Transport? transport;
+    private string? error;
 
     [SupplyParameterFromQuery]
     private int Id { get; set; }
@@ -38,18 +47,30 @@
     {
         using var context = DbFactory.CreateDbContext();
         transport = await context.Transports.FirstOrDefaultAsync(m => m.Id == Id);
-
-        if (transport is null)
-        {
-            NavigationManager.NotFound();
-        }
     }
 
     private async Task DeleteTransport()
     {
+        if (transport is null) return;
+        error = null;
+
         using var context = DbFactory.CreateDbContext();
-        context.Transports.Remove(transport!);
-        await context.SaveChangesAsync();
-        NavigationManager.NavigateTo("/transports");
+
+        if (await context.Trips.AnyAsync(t => t.TransportId == transport.Id))
+        {
+            error = "Неможливо видалити вид транспорту, оскільки він уже використовується в існуючих поїздках.";
+            return;
+        }
+
+        try
+        {
+            context.Transports.Remove(transport);
+            await context.SaveChangesAsync();
+            NavigationManager.NavigateTo("/transports");
+        }
+        catch (DbUpdateException)
+        {
+            error = "Неможливо видалити вид транспорту, оскільки на нього посилаються інші записи.";
+        }
     }
 }
